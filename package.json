@@ -3,6 +3,9 @@
   "version": "1.1.0",
   "description": "Skills et outils pour la comptabilité française",
   "private": true,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "calc": "node scripts/calc.js",
     "test:calc": "node scripts/test-deterministic-calculations.js",
