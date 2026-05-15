@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * Analyse un export CM (tous formats avec parseur enregistré).
+ * Analyse les exports déposés (CSV CM, OFX, QIF, CMI, …).
+ *
+ * Parseurs génériques : integrations/parsers/ (OFX, QIF, …)
+ * Parseurs CM : integrations/credit-mutuel/parsers/ (csv, cmi)
  *
  * Usage:
  *   node integrations/credit-mutuel/analyze.js <fichier>
@@ -9,20 +12,30 @@
 
 const fs = require('fs');
 const path = require('path');
-const { detectFormat } = require('./lib/detect-format');
+const { detectFormat } = require('../lib/detect-format');
 
-const PARSER_DIR = path.join(__dirname, 'parsers');
+const PARSER_DIRS = [
+  path.join(__dirname, '../parsers'),
+  path.join(__dirname, 'parsers'),
+];
 
-function loadParsers() {
+function loadParsersFrom(dir) {
   const parsers = {};
-  if (!fs.existsSync(PARSER_DIR)) return parsers;
-  for (const file of fs.readdirSync(PARSER_DIR)) {
+  if (!fs.existsSync(dir)) return parsers;
+  for (const file of fs.readdirSync(dir)) {
     if (!file.endsWith('.js')) continue;
     const fmt = path.basename(file, '.js');
-    const modulePath = path.join(PARSER_DIR, file);
-    parsers[fmt] = () => require(modulePath);
+    parsers[fmt] = () => require(path.join(dir, file));
   }
   return parsers;
+}
+
+function loadParsers() {
+  const merged = {};
+  for (const dir of PARSER_DIRS) {
+    Object.assign(merged, loadParsersFrom(dir));
+  }
+  return merged;
 }
 
 const PARSERS = loadParsers();
@@ -78,7 +91,7 @@ function printReport(result) {
     const p = acc.period;
     const period = p ? `${p.start} → ${p.end}` : '—';
     console.log(
-      `  Compte ${acc.accountNumber}` +
+      `  Compte ${acc.accountNumber || '?'}` +
         (acc.accountType ? ` (${acc.accountType})` : '') +
         ` — ${acc.transactionCount} mvts — ${period}` +
         (acc.balance != null ? ` — solde ${acc.balance} ${acc.currency || 'EUR'}` : '')
@@ -111,6 +124,6 @@ function main() {
   for (const r of results) printReport(r);
 }
 
-module.exports = { analyzeFile, PARSERS };
+module.exports = { analyzeFile, PARSERS, loadParsers };
 
 if (require.main === module) main();

@@ -85,11 +85,11 @@ npm run analyze:credit-mutuel -- --dir data/imports/credit-mutuel
 
 | Format | Paperasse | Dolibarr |
 |--------|-----------|----------|
-| **CSV** | **Oui** (`import.js` + `parsers/csv.js`) | Oui |
+| **CSV** | **Oui** (`credit-mutuel/parsers/csv.js`) | Oui |
 | **CFONB** (`.cfonb`, `.sta`) | Non | **Recommandé** |
-| **OFX** | `parsers/ofx.js` (branche `feat/credit-mutuel-ofx`) | À tester |
-| **QIF** | `parsers/qif.js` (branche `feat/credit-mutuel-qif`) | À tester |
-| **CMI** | `parsers/cmi.js` (branche `feat/credit-mutuel-cmi`) | Oui (CyberMut) |
+| **OFX** | `integrations/parsers/ofx.js` — [Open Financial Exchange](https://www.ofx.net/) (Quicken, Money, banques) | Souvent |
+| **QIF** | `integrations/parsers/qif.js` — Quicken Interchange Format (Intuit) | Parfois |
+| **CMI** | `credit-mutuel/parsers/cmi.js` — export CyberMut **Crédit Mutuel** | Oui |
 | **PDF** | Archive `releves_archive/` | Non |
 | **XLS/XLSX** | Convertir → CSV UTF-8 `;` | Non |
 | **ZIP** | Décompresser puis classer | — |

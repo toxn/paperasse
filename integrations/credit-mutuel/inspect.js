@@ -10,21 +10,21 @@
 const fs = require('fs');
 const path = require('path');
 const { analyzeFile, PARSERS } = require('./analyze');
-const { detectFormat } = require('./lib/detect-format');
+const { detectFormat } = require('../lib/detect-format');
 
 const DOLIBARR_HINTS = {
   csv: 'oui (CSV)',
-  ofx: 'parfois',
-  qif: 'parfois',
-  cmi: 'oui (CyberMut)',
+  ofx: 'souvent (OFX standard)',
+  qif: 'parfois (QIF Quicken)',
+  cmi: 'oui (CyberMut CM)',
   cfonb: 'oui (CFONB 120)',
 };
 
 const PAPERASSE_HINTS = {
-  csv: 'import.js',
-  ofx: 'analyze.js',
-  qif: 'analyze.js',
-  cmi: 'analyze.js',
+  csv: 'import.js (CM)',
+  ofx: 'analyze (OFX)',
+  qif: 'analyze (QIF)',
+  cmi: 'analyze (CMI CM)',
 };
 
 const IBAN_COURANT = 'FR7610278073360002055620143';
@@ -85,7 +85,7 @@ function main() {
   }
 
   console.log(`=== Exports Crédit Mutuel (${files.length} fichiers) ===`);
-  console.log(`Parseurs actifs : ${formats}\n`);
+  console.log(`Parseurs : ${formats} (génériques integrations/parsers/ + CM credit-mutuel/parsers/)\n`);
   console.log(
     'Fichier'.padEnd(42),
     'Compte'.padEnd(22),

@@ -2,14 +2,14 @@
 
 Clone de travail : ce dossier (`contrib/paperasse`).
 
-Branches Crédit Mutuel (depuis `feat/integration-credit-mutuel`) :
+Branches (depuis `feat/integration-credit-mutuel`) :
 
 | Branche | Contenu |
 |---------|---------|
-| `feat/integration-credit-mutuel` | Import CSV + analyseur CSV + `analyze.js` / `inspect.js` |
-| `feat/credit-mutuel-ofx` | + `parsers/ofx.js` |
-| `feat/credit-mutuel-qif` | + `parsers/qif.js` |
-| `feat/credit-mutuel-cmi` | + `parsers/cmi.js` |
+| `feat/integration-credit-mutuel` | CM : import CSV, `analyze.js`, parseur `credit-mutuel/parsers/csv.js` |
+| `feat/parser-ofx` | + `integrations/parsers/ofx.js` (OFX — standard Quicken/Money) |
+| `feat/parser-qif` | + `integrations/parsers/qif.js` (QIF — Quicken Interchange Format) |
+| `feat/credit-mutuel-cmi` | + `credit-mutuel/parsers/cmi.js` (CyberMut, spécifique CM) |
 
 Upstream : https://github.com/romainsimon/paperasse
 

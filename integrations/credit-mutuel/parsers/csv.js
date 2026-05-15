@@ -1,4 +1,4 @@
-const { parseFrenchNumber, parseDate, periodFromTransactions } = require('../lib/transaction');
+const { parseFrenchNumber, parseDate, periodFromTransactions } = require('../../lib/bank-statement');
 
 function detectDelimiter(headerLine) {
   const semi = (headerLine.match(/;/g) || []).length;

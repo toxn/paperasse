@@ -8,6 +8,7 @@ Connecteurs pour récupérer automatiquement les transactions bancaires et les o
 |------------|-------------|-------------------|
 | [Qonto](qonto/) | Transactions bancaires via l'API Qonto | `QONTO_ID`, `QONTO_API_SECRET` |
 | [Crédit Mutuel](credit-mutuel/) | Import relevés CSV (pas d'API) | `company.json` → `banks[].import_dir` |
+| [Parseurs standards](parsers/) | OFX, QIF (analyse, pas d'import Paperasse seul) | fichiers `.ofx` / `.qif` |
 | [Stripe](stripe/) | Charges, payouts, fees via l'API Stripe | Variable par compte (configurable) |
 
 ## Configuration
