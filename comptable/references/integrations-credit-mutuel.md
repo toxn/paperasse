@@ -1,6 +1,27 @@
 # Crédit Mutuel — import relevés (Paperasse)
 
-Pas d’API bancaire type Qonto. Workflow **export CSV → import Paperasse → (optionnel) Dolibarr**.
+Connecteur **import CSV** pour les comptes Crédit Mutuel sans API bancaire (contrairement à [Qonto](integrations.md)).
+
+**Fichiers** : `import.js` · `inspect.js` · `analyze.js` · `organize-inbox.sh` · `parsers/csv.js` · `lib/transaction.js`
+
+---
+
+## Vue d'ensemble
+
+```
+Espace client CM  ──exports (souvent ×2 comptes)──►  inbox/
+        │                                              │
+        ├─ organize-inbox.sh ─► courant/  epargne/
+        │
+        ├─ CSV ──► import.js ──► data/transactions/*.json  (Paperasse)
+        └─ CFONB/OFX ──► Dolibarr (Banque CM / CMEP)
+```
+
+- **Paperasse** : normalise les mouvements en JSON (même format que Qonto/Stripe).
+- **Dolibarr** : import **du même export** (CSV ou CFONB) pour le rapprochement — **pas de synchro auto**.
+- **Pas d'API** : export manuel à chaque période.
+
+---
 
 ## Configuration `company.json`
 
@@ -10,55 +31,115 @@ Pas d’API bancaire type Qonto. Workflow **export CSV → import Paperasse → 
     "id": "credit-mutuel",
     "name": "Credit Mutuel",
     "account": "5121",
-    "fec_account": "51211",
     "type": "import",
-    "import_dir": "data/imports/credit-mutuel/",
-    "dolibarr_account_ref": "CM"
+    "import_dir": "data/imports/credit-mutuel/courant/",
+    "dolibarr_ref": "CM",
+    "iban": "FR7610278073360002055620143",
+    "account_number": "00020556201"
+  },
+  {
+    "id": "credit-mutuel-epargne",
+    "name": "Credit Mutuel Epargne",
+    "account": "5122",
+    "type": "import",
+    "import_dir": "data/imports/credit-mutuel/epargne/",
+    "dolibarr_ref": "CMEP",
+    "account_number": "00020556203"
   }
 ],
 "qonto": { "enabled": false }
 ```
 
-- `import_dir` : dossier des exports CSV (relatif à la racine du projet).
-- `dolibarr_account_ref` : référence du compte dans Dolibarr (optionnel, pour doc / rapprochement manuel).
+| Champ | Rôle |
+|-------|------|
+| `id` | ex. `credit-mutuel`, `credit-mutuel-epargne` |
+| `type` | `"import"` |
+| `import_dir` | Sous-dossier `courant/` ou `epargne/` |
+| `dolibarr_ref` | `CM` ou `CMEP` dans Dolibarr |
 
-## Export depuis l’espace Crédit Mutuel
+Le script lit `company.json` : `cwd/company.json` en priorité (projet LALIS, etc.).
 
-1. Connexion [creditmutuel.fr](https://www.creditmutuel.fr) → compte professionnel / asso.
-2. Relevés ou opérations → **Télécharger** / **Exporter**.
-3. Choisir **CSV** (ou Excel puis CSV UTF-8 séparateur `;`).
-4. Colonnes attendues (noms flexibles) :
-   - **Date** (jj/mm/aaaa)
-   - **Libellé**
-   - **Débit** et **Crédit**, ou **Montant** signé
-5. Enregistrer sous `data/imports/credit-mutuel/releve-YYYY-MM.csv`.
+---
 
-Formats alternatifs : **CFONB 120** → import direct dans **Dolibarr** (Banques → CM → Importer), pas encore parsé par ce connecteur.
+## Export depuis l'espace Crédit Mutuel
+
+1. Connexion [creditmutuel.fr](https://www.creditmutuel.fr).
+2. **Télécharger les opérations** — souvent **deux fichiers par format** (courant + épargne).
+3. Tous les formats proposés (options par défaut) pour le premier test.
+4. Copier dans `data/imports/credit-mutuel/inbox/`.
+
+```bash
+bash integrations/credit-mutuel/organize-inbox.sh
+npm run inspect:credit-mutuel    # inventaire + comptage par format
+npm run analyze:credit-mutuel -- --dir data/imports/credit-mutuel
+```
+
+### Deux comptes (CM + CMEP)
+
+| Dolibarr | N° compte | Dossier | JSON Paperasse |
+|----------|-----------|---------|----------------|
+| **CM** | 00020556201 | `.../courant/` | `credit-mutuel.json` |
+| **CMEP** | 00020556203 | `.../epargne/` | `credit-mutuel-epargne.json` |
+
+### Quel format pour quel outil ?
+
+| Format | Paperasse | Dolibarr |
+|--------|-----------|----------|
+| **CSV** | **Oui** (`import.js` + `parsers/csv.js`) | Oui |
+| **CFONB** (`.cfonb`, `.sta`) | Non | **Recommandé** |
+| **OFX** | `parsers/ofx.js` (branche `feat/credit-mutuel-ofx`) | À tester |
+| **QIF** | `parsers/qif.js` (branche `feat/credit-mutuel-qif`) | À tester |
+| **CMI** | `parsers/cmi.js` (branche `feat/credit-mutuel-cmi`) | Oui (CyberMut) |
+| **PDF** | Archive `releves_archive/` | Non |
+| **XLS/XLSX** | Convertir → CSV UTF-8 `;` | Non |
+| **ZIP** | Décompresser puis classer | — |
+
+---
+
+## Format CSV attendu
+
+- Encodage **UTF-8** · séparateur **`;`** ou `,` · dates `jj/mm/aaaa` · montants `89,50`.
+
+Colonnes reconnues : **Date**, **Libellé**, **Débit** / **Crédit** (ou **Montant** signé).
+
+Voir fixture : `integrations/credit-mutuel/fixtures/releve-exemple.csv`
+
+---
 
 ## Import Paperasse
 
 ```bash
-cd /chemin/vers/projet   # racine avec company.json
-node integrations/credit-mutuel/import.js
-node integrations/credit-mutuel/import.js --file data/imports/credit-mutuel/releve-2025-04.csv
-node integrations/credit-mutuel/import.js --start 2025-01-01 --end 2025-12-31
+npm run inspect:credit-mutuel    # inventaire tous formats
+npm run import:credit-mutuel      # tous les comptes CM dans company.json
+
+node integrations/credit-mutuel/import.js --account credit-mutuel
+node integrations/credit-mutuel/import.js --account credit-mutuel-epargne
 ```
 
-Sortie : `data/transactions/credit-mutuel.json` (format standard Paperasse, champ `source: "credit-mutuel"`).
+**Sortie** : `data/transactions/credit-mutuel.json` et `credit-mutuel-epargne.json`.
 
-## Dolibarr (LALIS et autres instances)
+---
 
-1. Module **Banque** activé.
-2. Compte financier **CM** avec le bon IBAN.
-3. Importer le **même CSV** (ou CFONB) dans Dolibarr pour le rapprochement factures ↔ mouvements.
-4. Paperasse et Dolibarr restent **complémentaires** : pas de synchro automatique entre les deux.
+## Dolibarr
+
+- **CM** : importer CSV ou CFONB sur le compte courant.
+- **CMEP** : importer sur le compte épargne (fichier séparé).
+- Paperasse + Dolibarr : **deux imports manuels** du même export si besoin.
+
+---
 
 ## Dépannage
 
-| Problème | Action |
+| Symptôme | Action |
 |----------|--------|
-| 0 mouvement parsé | Ouvrir le CSV : vérifier séparateur `;`, en-têtes Date / Libellé / Débit-Crédit |
-| Doublons après ré-import | Supprimer ou fusionner `data/transactions/credit-mutuel.json` avant ré-import |
-| Colonnes anglaises | Renommer ou ajouter une ligne d’en-tête française |
+| Fichiers non vus | Les mettre dans `inbox/` puis `organize-inbox.sh` |
+| 0 mouvement CSV | `inspect.js` → vérifier en-têtes ; `iconv` si encodage |
+| Deux comptes mélangés | Séparer `courant/` et `epargne/` |
+| CFONB seulement | Normal pour Dolibarr ; exporter aussi un CSV pour Paperasse |
 
-Fixture de test : `integrations/credit-mutuel/fixtures/releve-exemple.csv`
+---
+
+## Voir aussi
+
+- [integrations.md](integrations.md)
+- [cloture-workflow.md](cloture-workflow.md)

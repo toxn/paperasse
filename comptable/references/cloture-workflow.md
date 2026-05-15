@@ -58,10 +58,15 @@ Si vous utilisez Qonto et/ou Stripe, les connecteurs dans `integrations/` permet
 ```bash
 # Récupérer toutes les transactions de l'exercice
 npm run fetch
+# Crédit Mutuel (CSV déposés dans data/imports/credit-mutuel/) :
+npm run import:credit-mutuel
 # ou séparément avec filtrage par date :
 node integrations/qonto/fetch.js --start 2025-01-01 --end 2025-12-31
 node integrations/stripe/fetch.js --start 2025-01-01 --end 2025-12-31
+node integrations/credit-mutuel/import.js --start 2025-01-01 --end 2025-12-31
 ```
+
+Voir [integrations-credit-mutuel.md](integrations-credit-mutuel.md) pour l'export CSV depuis l'espace client CM.
 
 **Format de sortie** : Un fichier JSON par source dans `data/transactions/`.
 

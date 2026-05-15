@@ -16,7 +16,10 @@
     "fetch:qonto": "node integrations/qonto/fetch.js",
     "fetch:stripe": "node integrations/stripe/fetch.js",
     "import:credit-mutuel": "node integrations/credit-mutuel/import.js",
-    "test:credit-mutuel": "node integrations/credit-mutuel/import.js --file integrations/credit-mutuel/fixtures/releve-exemple.csv --dir /tmp"
+    "inspect:credit-mutuel": "node integrations/credit-mutuel/inspect.js",
+    "analyze:credit-mutuel": "node integrations/credit-mutuel/analyze.js",
+    "test:credit-mutuel": "node integrations/credit-mutuel/import.js --file integrations/credit-mutuel/fixtures/releve-exemple.csv --dir /tmp",
+    "test:cm-csv": "node integrations/credit-mutuel/analyze.js integrations/credit-mutuel/fixtures/releve-exemple.csv"
   },
   "dependencies": {
     "marked": "^15.0.0",

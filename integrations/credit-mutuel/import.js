@@ -42,20 +42,30 @@ function loadCompany() {
   };
 }
 
-function getCreditMutuelBank(company) {
-  if (!company?.banks?.length) return null;
+function isCreditMutuelBank(b) {
   return (
-    company.banks.find((b) => b.id === 'credit-mutuel') ||
-    company.banks.find((b) => /mutuel/i.test(b.name || '')) ||
-    company.banks.find((b) => b.type === 'import' && /mutuel/i.test(b.id || ''))
+    b.type === 'import' &&
+    (b.id === 'credit-mutuel' ||
+      /^credit-mutuel/i.test(b.id || '') ||
+      /mutuel/i.test(b.name || '') ||
+      /mutuel/i.test(b.id || ''))
   );
 }
 
-function resolveImportDir(company, projectRootDir, override) {
+function getImportBanks(company) {
+  if (!company?.banks?.length) return [];
+  return company.banks.filter(isCreditMutuelBank);
+}
+
+function getCreditMutuelBank(company) {
+  const banks = getImportBanks(company);
+  return banks.find((b) => b.id === 'credit-mutuel') || banks[0] || null;
+}
+
+function resolveImportDir(bank, projectRootDir, override) {
   if (override) {
     return path.isAbsolute(override) ? override : path.join(projectRootDir, override);
   }
-  const bank = getCreditMutuelBank(company);
   const dir = bank?.import_dir || 'data/imports/credit-mutuel/';
   return path.isAbsolute(dir) ? dir : path.join(projectRootDir, dir);
 }
@@ -97,9 +107,18 @@ function normalizeHeader(h) {
 }
 
 const DATE_KEYS = ['date', 'date_operation', 'date_oper', 'date_comptable', 'date_de_comptabilisation', 'date_val'];
-const LABEL_KEYS = ['libelle', 'libelle_operation', 'libelle_complet', 'designation', 'intitule'];
-const DEBIT_KEYS = ['debit', 'montant_debit'];
-const CREDIT_KEYS = ['credit', 'montant_credit'];
+// CM exporte souvent en Latin-1 : « Débit » lu en UTF-8 → en-tête normalisé d_bit / cr_dit
+const DEBIT_KEYS = ['debit', 'montant_debit', 'd_bit', 'debit_eur'];
+const CREDIT_KEYS = ['credit', 'montant_credit', 'cr_dit', 'credit_eur'];
+const LABEL_KEYS = [
+  'libelle',
+  'libelle_operation',
+  'libelle_complet',
+  'designation',
+  'intitule',
+  'libell',
+  'libelle_e',
+];
 const AMOUNT_KEYS = ['montant', 'amount', 'montant_eur'];
 
 function pick(row, keys) {
@@ -165,13 +184,13 @@ function rowToTransaction(row, meta) {
   };
 }
 
-function parseCsvContent(content, fileName) {
+function parseCsvContent(content, fileName, bankId = 'credit-mutuel') {
   const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return [];
 
   const delimiter = detectDelimiter(lines[0]);
   const headers = parseCsvLine(lines[0], delimiter).map(normalizeHeader);
-  const meta = { file: fileName, bankId: 'credit-mutuel' };
+  const meta = { file: fileName, bankId };
   const txs = [];
 
   for (let i = 1; i < lines.length; i++) {
@@ -197,18 +216,62 @@ function filterByDate(transactions, start, end) {
   });
 }
 
-function listCsvFiles(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((f) => /\.(csv|txt)$/i.test(f))
-    .map((f) => path.join(dir, f));
+function listCsvFilesRecursive(dir) {
+  const out = [];
+  function walk(d) {
+    if (!fs.existsSync(d)) return;
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      if (ent.name.startsWith('.') || ent.name === 'README.txt') continue;
+      const p = path.join(d, ent.name);
+      if (ent.isDirectory()) {
+        if (ent.name !== 'inbox') walk(p);
+      } else if (/\.(csv|txt)$/i.test(ent.name)) {
+        out.push(p);
+      }
+    }
+  }
+  walk(dir);
+  return out;
+}
+
+function importBank(bank, company, projectRootDir, { fileArg, importDir, start, end }) {
+  const dir = resolveImportDir(bank, projectRootDir, importDir);
+  const files = fileArg ? [path.resolve(fileArg)] : listCsvFilesRecursive(dir);
+
+  if (!files.length) {
+    console.log(`  [${bank.id}] Aucun CSV dans ${dir}`);
+    return 0;
+  }
+
+  let all = [];
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf-8');
+    const meta = { file: path.basename(file), bankId: bank.id };
+    const txs = parseCsvContent(content, meta.file, bank.id).map((t) => ({
+      ...t,
+      bank_id: bank.id,
+      dolibarr_ref: bank.dolibarr_ref || null,
+    }));
+    console.log(`  [${bank.id}] ${path.relative(dir, file)} : ${txs.length} mouvements`);
+    all = all.concat(txs);
+  }
+
+  all = filterByDate(all, start, end);
+  all.sort((a, b) => a.date.localeCompare(b.date));
+
+  const outDir = path.join(projectRootDir, 'data/transactions');
+  fs.mkdirSync(outDir, { recursive: true });
+  const outFile = path.join(outDir, `${bank.id}.json`);
+  fs.writeFileSync(outFile, JSON.stringify(all, null, 2));
+  console.log(`  → ${all.length} transactions : ${outFile}`);
+  return all.length;
 }
 
 function main() {
   const args = process.argv.slice(2);
   let fileArg = null;
   let importDir = null;
+  let accountFilter = null;
   let start = null;
   let end = null;
 
@@ -217,6 +280,8 @@ function main() {
       fileArg = args[++i];
     } else if (args[i] === '--dir' && args[i + 1]) {
       importDir = args[++i];
+    } else if (args[i] === '--account' && args[i + 1]) {
+      accountFilter = args[++i];
     } else if (args[i] === '--start' && args[i + 1]) {
       start = args[++i];
     } else if (args[i] === '--end' && args[i + 1]) {
@@ -227,40 +292,36 @@ function main() {
   const loaded = loadCompany();
   const company = loaded.data;
   const projectRootDir = loaded.root || process.cwd();
-  const bank = getCreditMutuelBank(company);
-  if (!bank && !fileArg && !importDir) {
+  let banks = getImportBanks(company);
+
+  if (accountFilter) {
+    banks = banks.filter((b) => b.id === accountFilter || b.dolibarr_ref === accountFilter);
+  }
+
+  if (!banks.length && !fileArg && !importDir) {
     console.log(
-      'Aucun compte credit-mutuel dans company.json. Ajoutez banks[].id = "credit-mutuel" type "import".'
+      'Aucun compte type import Crédit Mutuel dans company.json.\n' +
+        'Ajoutez banks[] avec type "import" (ex. credit-mutuel, credit-mutuel-epargne).'
     );
     process.exit(1);
   }
 
-  const dir = resolveImportDir(company, projectRootDir, importDir);
-  const files = fileArg ? [path.resolve(fileArg)] : listCsvFiles(dir);
+  if (fileArg && !banks.length) {
+    banks = [{ id: 'credit-mutuel', import_dir: 'data/imports/credit-mutuel/' }];
+  }
 
-  if (!files.length) {
-    console.log(`Aucun fichier CSV dans ${dir}`);
-    console.log('Exportez un relevé depuis le CM et nommez-le releve-YYYY-MM.csv');
+  console.log(`Import CM — ${banks.length} compte(s)\n`);
+  let total = 0;
+  for (const bank of banks) {
+    total += importBank(bank, company, projectRootDir, { fileArg, importDir, start, end });
+    if (fileArg) break;
+  }
+
+  if (total === 0) {
+    console.log('\nAucun mouvement importé. Lancez : node integrations/credit-mutuel/inspect.js');
     process.exit(1);
   }
-
-  let all = [];
-  for (const file of files) {
-    const content = fs.readFileSync(file, 'utf-8');
-    const txs = parseCsvContent(content, path.basename(file));
-    console.log(`${path.basename(file)} : ${txs.length} mouvements`);
-    all = all.concat(txs);
-  }
-
-  all = filterByDate(all, start, end);
-  all.sort((a, b) => a.date.localeCompare(b.date));
-
-  const outDir = path.join(projectRootDir, 'data/transactions');
-  fs.mkdirSync(outDir, { recursive: true });
-  const slug = bank?.id || 'credit-mutuel';
-  const outFile = path.join(outDir, `${slug}.json`);
-  fs.writeFileSync(outFile, JSON.stringify(all, null, 2));
-  console.log(`\n${all.length} transactions → ${outFile}`);
+  console.log(`\nTotal : ${total} mouvement(s)`);
 }
 
 module.exports = {
