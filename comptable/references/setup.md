@@ -68,13 +68,34 @@ Si l'utilisateur a Qonto, demander les identifiants API :
 - Mettre `qonto.enabled` à `true` dans `company.json`.
 - Tester la connexion : `node integrations/qonto/fetch.js --start $(date +%Y-%m-%d) --end $(date +%Y-%m-%d)`. Confirmer ou demander de vérifier si erreur.
 
+### Crédit Mutuel (connecteur import CSV)
+
+Si l'utilisateur a un compte **Crédit Mutuel** (asso, pro, perso pro) :
+
+> Exportez chaque relevé en **CSV** depuis l'espace client CM.
+> Déposez les fichiers dans `data/imports/credit-mutuel/` : `releve-2025-01.csv`, etc.
+> Puis : `npm run import:credit-mutuel`
+
+Configurer dans `company.json` :
+
+```json
+{
+  "id": "credit-mutuel",
+  "name": "Credit Mutuel",
+  "account": "5121",
+  "type": "import",
+  "import_dir": "data/imports/credit-mutuel/"
+}
+```
+
+Détails : [integrations-credit-mutuel.md](integrations-credit-mutuel.md). Pour **Dolibarr**, le même CSV peut être importé dans le module Banque (en parallèle de Paperasse).
+
 ### Autres banques (import manuel)
 
-Pour chaque banque sans connecteur, expliquer :
+Pour chaque autre banque sans connecteur, expliquer :
 
-> Pour **[nom banque]**, vous devrez exporter vos relevés depuis votre espace en ligne (format CSV, OFX ou PDF).
-> Déposez les fichiers dans `data/imports/[slug-banque]/` en les nommant par période :
-> `releve-2025-01.csv`, `releve-2025-02.csv`, etc.
+> Exportez vos relevés (CSV, OFX ou PDF) depuis l'espace en ligne.
+> Déposez les fichiers dans `data/imports/[slug-banque]/` : `releve-2025-01.csv`, etc.
 
 Créer le dossier `data/imports/[slug-banque]/` pour chaque banque manuelle.
 

@@ -2,6 +2,22 @@
 
 Des connecteurs sont disponibles dans `integrations/` pour récupérer automatiquement les transactions bancaires et les opérations de paiement.
 
+## Crédit Mutuel (import CSV)
+
+Si un compte `credit-mutuel` (ou nom contenant « Mutuel ») est configuré avec `type: "import"` dans `company.json` :
+
+```bash
+npm run import:credit-mutuel
+# ou :
+node integrations/credit-mutuel/import.js --start 2025-01-01 --end 2025-12-31
+```
+
+Déposer les exports CSV dans `data/imports/credit-mutuel/` (ou `import_dir` du compte).
+
+→ `data/transactions/credit-mutuel.json`
+
+Guide complet : [integrations-credit-mutuel.md](integrations-credit-mutuel.md).
+
 ## Qonto (banque en ligne)
 
 Si `qonto.enabled` est `true` dans `company.json` :
@@ -40,7 +56,8 @@ Récupère les balance transactions (charges, fees, payouts, refunds) et les pay
 ## Récupérer toutes les sources
 
 ```bash
-npm run fetch          # Qonto + Stripe
+npm run fetch                 # Qonto + Stripe (API)
+npm run import:credit-mutuel  # CSV Crédit Mutuel
 ```
 
 Les transactions récupérées sont au format standard Paperasse dans `data/transactions/`. Le champ `our_category` est à `null` et sera rempli lors de la catégorisation (mappage vers compte PCG).

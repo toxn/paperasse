@@ -30,6 +30,15 @@
       "name": "Banque Principale",
       "account": "5121",
       "fec_account": "51211"
+    },
+    {
+      "id": "credit-mutuel",
+      "name": "Credit Mutuel",
+      "account": "5121",
+      "fec_account": "51211",
+      "type": "import",
+      "import_dir": "data/imports/credit-mutuel/",
+      "_comment": "npm run import:credit-mutuel apres depot des CSV"
     }
   ],
   "qonto": {

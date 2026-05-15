@@ -7,6 +7,7 @@ Connecteurs pour récupérer automatiquement les transactions bancaires et les o
 | Connecteur | Description | Env vars requises |
 |------------|-------------|-------------------|
 | [Qonto](qonto/) | Transactions bancaires via l'API Qonto | `QONTO_ID`, `QONTO_API_SECRET` |
+| [Crédit Mutuel](credit-mutuel/) | Import relevés CSV (pas d'API) | `company.json` → `banks[].import_dir` |
 | [Stripe](stripe/) | Charges, payouts, fees via l'API Stripe | Variable par compte (configurable) |
 
 ## Configuration
@@ -26,6 +27,27 @@ Connecteurs pour récupérer automatiquement les transactions bancaires et les o
      "enabled": true
    }
    ```
+
+### Crédit Mutuel
+
+Pas d'API : export CSV depuis l'espace client, puis :
+
+1. Déposer les fichiers dans `data/imports/credit-mutuel/` (ou `import_dir` du compte dans `company.json`)
+2. Configurer `company.json` :
+   ```json
+   "banks": [
+     {
+       "id": "credit-mutuel",
+       "name": "Credit Mutuel",
+       "account": "5121",
+       "type": "import",
+       "import_dir": "data/imports/credit-mutuel/"
+     }
+   ]
+   ```
+3. Lancer depuis la racine du projet : `npm run import:credit-mutuel`
+
+Voir [comptable/references/integrations-credit-mutuel.md](../comptable/references/integrations-credit-mutuel.md).
 
 ### Stripe
 
@@ -78,7 +100,10 @@ npm run fetch:stripe
 # Stripe : filtrer par date et compte
 node integrations/stripe/fetch.js --start 2025-01-01 --end 2025-12-31 --account main
 
-# Tout récupérer
+# Crédit Mutuel : importer les CSV déposés dans data/imports/credit-mutuel/
+npm run import:credit-mutuel
+
+# Tout récupérer (API)
 npm run fetch
 ```
 

@@ -166,7 +166,8 @@ Consulter selon le besoin :
 |---------|---------|
 | [references/setup.md](references/setup.md) | **Setup guidé première utilisation (5 étapes)** |
 | [references/arborescence.md](references/arborescence.md) | **Convention de nommage et rangement des fichiers** |
-| [references/integrations.md](references/integrations.md) | **Connecteurs Qonto et Stripe, rapprochement bancaire** |
+| [references/integrations.md](references/integrations.md) | **Connecteurs Qonto, Crédit Mutuel (CSV), Stripe, rapprochement** |
+| [references/integrations-credit-mutuel.md](references/integrations-credit-mutuel.md) | **Crédit Mutuel : export CSV, import, Dolibarr** |
 | [references/formats.md](references/formats.md) | **Formats de sortie (écritures, journal JSON, risques)** |
 | [references/pcg.md](references/pcg.md) | Plan Comptable Général : structure des classes |
 | [references/tva.md](references/tva.md) | TVA : régimes, taux, déclarations, intra-UE |

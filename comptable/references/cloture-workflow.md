@@ -44,6 +44,7 @@ Phase 4 : Déclarations et dépôt
 | Source | Méthode | Format |
 |--------|---------|--------|
 | Qonto | `npm run fetch:qonto` (connecteur intégré) | JSON dans `data/transactions/qonto-*.json` |
+| Crédit Mutuel | `npm run import:credit-mutuel` (CSV dans `data/imports/credit-mutuel/`) | JSON dans `data/transactions/credit-mutuel.json` |
 | Autre banque | Export CSV/OFX depuis l'espace en ligne | Transactions avec date, montant, libellé |
 | Stripe | `npm run fetch:stripe` (connecteur intégré) | JSON dans `data/transactions/stripe-*.json` |
 | PayPal / Mollie / autre | Export depuis la plateforme | Charges, payouts, fees, refunds |

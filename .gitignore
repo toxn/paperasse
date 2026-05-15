@@ -4,6 +4,9 @@
 node_modules/
 output/
 company.json
+foyer.json
+archives-impots
+archives-banque
 data/transactions/
 __pycache__/
 evals-workspace/
