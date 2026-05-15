@@ -19,7 +19,8 @@
     "inspect:credit-mutuel": "node integrations/credit-mutuel/inspect.js",
     "analyze:credit-mutuel": "node integrations/credit-mutuel/analyze.js",
     "test:credit-mutuel": "node integrations/credit-mutuel/import.js --file integrations/credit-mutuel/fixtures/releve-exemple.csv --dir /tmp",
-    "test:cm-csv": "node integrations/credit-mutuel/analyze.js integrations/credit-mutuel/fixtures/releve-exemple.csv"
+    "test:cm-csv": "node integrations/credit-mutuel/analyze.js integrations/credit-mutuel/fixtures/releve-exemple.csv",
+    "test:cm-cmi": "node integrations/credit-mutuel/analyze.js integrations/credit-mutuel/fixtures/comptes-exemple.cmi"
   },
   "dependencies": {
     "marked": "^15.0.0",
